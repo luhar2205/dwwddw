@@ -1,0 +1,256 @@
+<!doctype html>
+<!--
+  motion_demo.html — MOTOR 2D: texto cinético + mascote + ícones + logo, tudo na grade da música.
+  Estrutura copiada do RITMO da referência (não do visual): palavra a palavra -> letras caindo ->
+  chicote -> câmera passando por ícones na batida -> abre o quadro -> título em perspectiva + etiqueta ->
+  logo no escuro com letras quicando e faixa de luz.
+
+  ROTEIRO (120 BPM, 1 batida = 0,5 s)            SOM
+  0,0  mascote sobe de baixo, olha para cima      whoosh_up
+  0,5  "Tá"   (batida 1)                          pop_soft
+  1,0  "bom." (batida 2), mascote dá um pulinho   pop
+  2,0  chicote para a esquerda (batida 4)         whip
+  2,5  "Cheguei." letra a letra caindo            tick x letras / land
+  3,5  mascote cai do alto ao lado, pisca 3,75    hop / land / blink
+  4,0  zoom de saída -> fileira de ícones         whoosh
+  4,0-5,5 câmera para em cada ícone na batida,    hop + pop_soft por ícone
+          o mascote pula de ícone em ícone
+  6,0  abre o quadro: os quatro ícones            whoosh_up
+  6,5  "Aberto a todos." em perspectiva           tick
+  7,0  mascote espia por baixo, 7,75 pisca        pop_soft / blink
+  7,5  etiqueta "Sexta-feira, 04.12"              ding
+  8,25 chicote para cima                          whip
+  8,5  logo no escuro (impacto)                   boom
+  9,0  nome letra a letra quicando                sparkle
+  9,6  faixa de luz na logo                       whoosh
+  10,0 batida final                               end_hit
+
+  Troque textos/cores em DADOS. Tudo é função de t (veja motion.js).
+-->
+<html><head><meta charset="utf-8"><style>
+html { font-size: 1vmin; }
+body { margin: 0; overflow: hidden; width: 100vw; height: 100vh; font-family: Marca, system-ui, sans-serif; }
+#palco { position: absolute; inset: 0; overflow: hidden; perspective: 160rem; }
+.cena { position: absolute; inset: 0; transform-style: preserve-3d; }
+.ancora { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
+.centro { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); white-space: nowrap; }
+.titulo { font-weight: 800; letter-spacing: -0.045em; line-height: 1; color: var(--tinta); }
+.kt-l, .kt-p { display: inline-block; transform-origin: 50% 88%; will-change: transform; }
+.mover { position: absolute; left: 0; top: 0; transform-style: preserve-3d; }
+
+/* mascote 2D (troque pelo SVG da marca se quiser: só mantenha .masc-corpo e .masc-olhos) */
+.masc { position: absolute; transform-style: preserve-3d; }
+.masc-sombra { position: absolute; left: 10%; right: 10%; bottom: -4%; height: 12%; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(20,30,25,.28), rgba(20,30,25,0)); }
+.masc-pulo { position: absolute; inset: 0; transform-origin: 50% 100%; }
+.masc-corpo { position: absolute; inset: 0; transform-origin: 50% 100%;
+  border-radius: 50% 50% 45% 45% / 58% 58% 42% 42%;
+  background: radial-gradient(circle at 34% 26%, var(--marca-claro) 0, var(--marca) 42%, var(--marca-escuro) 100%);
+  box-shadow: inset 0 -1.6em 2.4em rgba(0,40,15,.30), inset 0 1em 1.6em rgba(255,255,255,.35); font-size: inherit; }
+.masc-olhos { position: absolute; left: 50%; top: 40%; display: flex; gap: .36em; transform: translate(-50%, -50%); }
+.masc-olhos i { display: block; width: .15em; height: .27em; border-radius: .1em; background: #0E1411; position: relative; transform-origin: 50% 60%; }
+.masc-olhos i::after { content: ''; position: absolute; left: 22%; top: 14%; width: 34%; height: 22%; border-radius: 50%; background: #fff; opacity: .9; }
+
+/* ícones */
+.tile { position: absolute; width: 30rem; height: 30rem; margin: -15rem 0 0 -15rem; border-radius: 7.5rem;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 2.2rem 3.5rem -1rem rgba(10,20,15,.30), inset 0 .5rem 1rem rgba(255,255,255,.55), inset 0 -.8rem 1.4rem rgba(0,0,0,.12); }
+.tile svg { width: 52%; height: 52%; }
+.rotulo { position: absolute; top: 19rem; left: 0; transform: translateX(-50%); font-weight: 700; font-size: 4.4rem;
+  letter-spacing: -.02em; color: var(--tinta); white-space: nowrap; }
+.etiqueta { font-weight: 700; font-size: 4.6rem; color: #08240F; background: var(--marca); padding: 1.6rem 3.6rem;
+  border-radius: 10rem; box-shadow: 0 1.4rem 3rem -1rem rgba(20,120,60,.45), inset 0 .4rem .8rem rgba(255,255,255,.45); }
+
+/* logo */
+.logo { position: absolute; width: 44rem; height: 44rem; margin: -22rem 0 0 -22rem; border-radius: 12rem; overflow: hidden;
+  background: linear-gradient(150deg, var(--marca-claro) 0%, var(--marca) 48%, var(--marca-escuro) 100%);
+  box-shadow: inset 0 .6rem 1.2rem rgba(255,255,255,.65), inset 0 -1.4rem 2.4rem rgba(0,30,10,.35), 0 0 0 .25rem rgba(255,255,255,.18); }
+.logo .vidro { position: absolute; inset: 0; background: linear-gradient(170deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 38%); }
+.logo .luz { position: absolute; top: -30%; bottom: -30%; width: 22%; left: -40%;
+  background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.85), rgba(255,255,255,0)); transform: skewX(-18deg); }
+.halo { position: absolute; width: 90rem; height: 90rem; margin: -45rem 0 0 -45rem; border-radius: 50%;
+  background: radial-gradient(closest-side, var(--marca) 0%, rgba(47,203,106,.25) 45%, rgba(0,0,0,0) 100%); filter: blur(4rem); }
+</style></head>
+<body>
+<div id="palco">
+  <!-- CENA 1: "Tá bom." -->
+  <div class="cena" id="c1"><div class="ancora" style="top:46%"><div class="mover" id="c1m">
+    <div class="centro titulo" style="font-size:24rem;top:-22rem" id="tabom">Tá bom.</div>
+    <div id="m1" style="position:absolute;top:34rem"></div>
+  </div></div></div>
+  <!-- CENA 2: "Cheguei." -->
+  <div class="cena" id="c2"><div class="ancora" style="top:47%"><div class="mover" id="c2m">
+    <div class="centro titulo" style="font-size:22rem" id="cheguei">Cheguei.</div>
+    <div id="m2" style="position:absolute;top:30rem"></div>
+  </div></div></div>
+  <!-- CENA 3: ícones + "Aberto a todos." -->
+  <div class="cena" id="c3"><div class="ancora" style="top:50%"><div class="mover" id="c3m">
+    <div class="mover" id="mundo"></div>
+    <div class="centro titulo" style="font-size:12.5rem;top:-48rem" id="aberto">Aberto a todos.</div>
+    <div class="centro" style="top:-30rem" id="tagw"><div class="etiqueta" id="tag">Sexta-feira, 04.12</div></div>
+    <div id="m4" style="position:absolute;top:92rem"></div>
+  </div></div></div>
+  <!-- CENA 4: logo -->
+  <div class="cena" id="c4"><div class="ancora" style="top:46%"><div class="mover" id="c4m">
+    <div class="halo" id="halo"></div>
+    <div class="mover" id="logow"><div class="logo" id="logo"><div class="vidro"></div><div class="luz" id="luz"></div>
+      <div id="m5" style="position:absolute;left:50%;top:calc(50% + 15rem)"></div></div></div>
+    <div class="centro titulo" style="font-size:17rem;top:38rem;color:#F2F5F3" id="nome">bolota</div>
+  </div></div></div>
+</div>
+<script>
+/* ======================= DADOS (troque aqui) ======================= */
+const DADOS = {
+  cor: '#2FCB6A', claro: '#8DF2AE', escuro: '#139148', tinta: '#121614', fundo: '#F3F1EA', fundoEscuro: '#06080A',
+  icones: [
+    { rotulo: 'Web',      cor: '#14181B', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#9CF5B8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4.5l-3 15"/></svg>' },
+    { rotulo: 'iPhone',   cor: '#FFFFFF', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#121614" stroke-width="2.2"><rect x="6.5" y="2.5" width="11" height="19" rx="3"/><path d="M10.5 5h3" stroke-linecap="round"/></svg>' },
+    { rotulo: 'Android',  cor: '#DFF7E6', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#139148" stroke-width="2.2"><rect x="5.5" y="3" width="13" height="18" rx="2.2"/><path d="M10 18h4" stroke-linecap="round"/></svg>' },
+    { rotulo: 'Extensão', cor: '#FFFFFF', svg: '<svg viewBox="0 0 24 24" fill="#2FCB6A"><path d="M9 3h2.2a2 2 0 1 1 3.6 0H17a1 1 0 0 1 1 1v3.2a2 2 0 1 1 0 3.6V14a1 1 0 0 1-1 1h-3.2a2 2 0 1 0-3.6 0H7a1 1 0 0 1-1-1v-3.2a2 2 0 1 0 0-3.6V4a1 1 0 0 1 1-1z" transform="translate(0 3)"/></svg>' },
+  ],
+};
+const G = M.Grade(120);           // 1 batida = 0,5 s
+const B = n => G.t(n);
+const R = document.documentElement.style;
+R.setProperty('--marca', DADOS.cor); R.setProperty('--marca-claro', DADOS.claro);
+R.setProperty('--marca-escuro', DADOS.escuro); R.setProperty('--tinta', DADOS.tinta);
+const $ = id => document.getElementById(id);
+
+/* --------- mascote 2D --------- */
+function mascote(pai, tam) {
+  const d = document.createElement('div'); d.className = 'masc';
+  Object.assign(d.style, { width: tam + 'rem', height: tam + 'rem', left: -tam / 2 + 'rem', top: -tam + 'rem', fontSize: tam + 'rem' });
+  d.innerHTML = '<div class="masc-sombra"></div><div class="masc-pulo"><div class="masc-corpo"><div class="masc-olhos"><i></i><i></i></div></div></div>';
+  pai.append(d);
+  const pulo = d.querySelector('.masc-pulo'), corpo = d.querySelector('.masc-corpo'), olhos = d.querySelector('.masc-olhos'),
+        sombra = d.querySelector('.masc-sombra'), os = [...d.querySelectorAll('.masc-olhos i')];
+  return { el: d, set({ x = 0, y = 0, z = 0, s = 1, sq = 0, r = 0, ox = 0, oy = 0, pisca = 0, abre = 1, o = 1, chao = true }) {
+    M.pos(d, { x, z, s, o });
+    pulo.style.transform = `translateY(${y}rem) rotate(${r}deg)`;
+    const sy = 1 - sq, sx = 1 / Math.max(0.55, sy);                    // volume constante
+    corpo.style.transform = `scale(${sx},${sy})`;
+    olhos.style.transform = `translate(calc(-50% + ${ox * 0.06}em), calc(-50% + ${oy * 0.06}em))`;
+    os.forEach(e => e.style.transform = `scaleY(${Math.max(0.07, abre * (1 - pisca))})`);
+    sombra.style.opacity = chao ? 1 / (1 + Math.abs(y) / (tam * 0.5)) : 0;
+    sombra.style.transform = `translateY(${-y}rem) scaleX(${1 / (1 + Math.abs(y) / tam)})`;
+  } };
+}
+/* piscada: fecha rápido, abre um pouco mais devagar */
+const piscada = (t, t0) => (t < t0 || t > t0 + 0.2 ? 0 : t < t0 + 0.06 ? (t - t0) / 0.06 : 1 - (t - t0 - 0.06) / 0.14);
+
+/* --------- montar --------- */
+const pal1 = M.palavras($('tabom'));
+const let2 = M.letras($('cheguei'));
+const let3 = M.letras($('aberto'));
+const letN = M.letras($('nome'));
+const m1 = mascote($('m1'), 30), m2 = mascote($('m2'), 22), m4 = mascote($('m4'), 30), m5 = mascote($('m5'), 44);
+m5.el.querySelector('.masc-corpo').style.background = 'none'; m5.el.querySelector('.masc-corpo').style.boxShadow = 'none';
+m5.el.querySelector('.masc-sombra').style.display = 'none';
+const ESP = 44;                                   // distância entre ícones (rem)
+const tiles = DADOS.icones.map((ic, i) => {
+  const w = document.createElement('div'); w.className = 'mover';
+  w.innerHTML = `<div class="tile" style="background:${ic.cor}">${ic.svg}</div><div class="rotulo">${ic.rotulo}</div>`;
+  $('mundo').append(w); return { w, tile: w.firstChild, rot: w.lastChild, x: i * ESP };
+});
+const mm = mascote($('mundo'), 11);                // mascote pequeno que pula nos ícones
+
+/* --------- tempos (na grade) --------- */
+const T = {
+  sobe: 0.05, ta: B(1), bom: B(2), saida1: B(4) - 0.1, chega2: B(4), cheguei: B(5), cai: B(7) - 0.45, pousa: B(7),
+  pisca2: B(7.5), saida2: B(8) - 0.15, icones: B(8), abre: B(12), aberto: B(13), espia: B(14), tag: B(15),
+  pisca4: B(15.5), saida3: B(16.5) - 0.12, logo: B(17), nome: B(18), luz: B(19.2), fim: B(20), dur: 10.5,
+};
+
+/* --------- render(t) --------- */
+function render(t) {
+  const escuro = t >= T.logo;
+  document.body.style.background = escuro ? DADOS.fundoEscuro : DADOS.fundo;
+  const cam = { x: M.deriva(t, 0.6, 0.2, 1), y: M.deriva(t, 0.5, 0.17, 2), r: M.deriva(t, 0.15, 0.13, 3) };  // nunca parado
+
+  /* CENA 1 */
+  if (M.janela($('c1'), t, 0, T.chega2 + 0.3)) {
+    M.pos($('c1m'), M.junta(cam, M.fx.chicote(t, T.saida1, { dx: -170, dur: 0.3 })));
+    M.pos(pal1[0], M.fx.pop(t, T.ta, { y: 6 }));
+    M.pos(pal1[1], M.fx.pop(t, T.bom, { y: 6 }));
+    const alvoOlho = [[T.ta - 0.15, -0.8], [T.bom - 0.1, 0.9], [T.bom + 0.5, 0]];
+    const ox = M.molas(t, 0, alvoOlho.map(([a, v]) => [a, v * 1.6]), 6, 0.5);
+    const oy = M.molas(t, 1.2, [[T.ta - 0.15, -1.4]], 6, 0.5);
+    const p = M.pulo(t, T.bom - 0.05, T.bom + 0.28, 0, 0, 7);
+    m1.set({ y: M.molas(t, 60, [[T.sobe, 0, 2.3, 0.55]]) + p.y, sq: p.sq + M.impacto(t, T.sobe + 0.25, 0.12),
+             r: M.molas(t, 0, M.atraso(alvoOlho.map(([a, v]) => [a, v * 3]), 0.13), 2.2, 0.35),   // corpo vem depois do olho
+             ox, oy, pisca: piscada(t, 1.75) });
+  }
+  /* CENA 2 */
+  if (M.janela($('c2'), t, T.chega2 - 0.05, T.icones + 0.3)) {
+    M.pos($('c2m'), M.junta(cam, M.fx.chega(t, T.chega2 - 0.05, { dx: 150, hz: 2.6, z: 0.7 }), M.fx.explode(t, T.saida2, { s: 4, dur: 0.3 })));
+    M.cascata(let2, t, T.cheguei, 0.055, M.fx.cair, { h: 34, hz: 2.4, z: 0.3 });
+    const p = M.pulo(t, T.cai, T.pousa, 22, 28, 30);
+    m2.set({ x: p.x, y: t < T.cai ? -200 : p.y, sq: p.sq, o: t < T.cai ? 0 : 1,
+             ox: M.molas(t, -1, [[T.pousa + 0.15, 0, 5]]), oy: M.molas(t, -1, [[T.pousa + 0.15, 0.2, 5]]),
+             pisca: piscada(t, T.pisca2) });
+  }
+  /* CENA 3 */
+  if (M.janela($('c3'), t, T.icones - 0.05, T.logo)) {
+    const sai = M.fx.chicote(t, T.saida3, { dx: 0, dy: -230, dur: 0.3, sk: 0 });
+    const entra = { s: 0.35 + 0.65 * M.mola(t, T.icones - 0.05, 2.4, 0.75) };
+    M.pos($('c3m'), M.junta(cam, sai, entra));
+    // câmera: para em cada ícone na batida, depois abre o quadro
+    const paradas = tiles.map((_, i) => [B(8 + i) - 0.12, i * ESP]);
+    let cx = M.molas(t, 0, [...paradas.slice(1), [T.abre - 0.1, 1.5 * ESP]], 3.2, 0.62);
+    const zoom = M.molas(t, 1.9, [[T.abre - 0.1, 0.52, 2.2, 0.7]]);
+    const cy = M.molas(t, 0, [[T.abre - 0.1, 20, 2.2, 0.7]]);
+    M.pos($('mundo'), { x: -cx * zoom, y: cy, s: zoom });
+    tiles.forEach((k, i) => {
+      const foco = M.mola(t, B(8 + i) - 0.05, 4, 0.4) - M.mola(t, B(9 + i) - 0.05, 3, 0.6) * (i < 3 ? 1 : 0);
+      const ry = M.clamp((k.x - cx) * -0.45, -30, 30) * (1 - M.mola(t, T.abre, 2, 0.8));
+      M.pos(k.w, { x: k.x, ry });
+      M.pos(k.tile, M.junta({ s: 1 + 0.1 * foco }, M.fx.pop(t, B(8 + i) - 0.35 - (i === 0 ? 0.3 : 0), { y: 0, hz: 3, z: 0.5 })));
+      M.pos(k.rot, M.junta({ x: 0 }, M.fx.pop(t, B(8 + i), { y: 3 })), 'rem');
+      k.rot.style.transform = 'translateX(-50%) ' + k.rot.style.transform;
+    });
+    // mascote pequeno: pula de ícone em ícone na batida, depois desce para a frente
+    let px = 0, py = -15, sq = 0;
+    for (let i = 0; i < 3; i++) {
+      const p = M.pulo(t, B(9 + i) - 0.32, B(9 + i), i * ESP, (i + 1) * ESP, 18, { pouso: 0.3 });
+      if (t >= B(9 + i) - 0.5) { px = p.x; py = -15 + p.y; sq = p.sq; }
+    }
+    mm.set({ x: px, y: py, z: 8, sq, o: M.u(t, B(8) - 0.3, B(8) - 0.1), ox: 1, oy: -0.5, chao: false });
+    // título em perspectiva, letra a letra
+    M.cascata(let3, t, T.aberto, 0.035, M.fx.perspectiva, { hz: 2.6, z: 0.42 });
+    M.pos($('tag'), M.junta(M.fx.pop(t, T.tag, { y: 4, hz: 3, z: 0.38 }), { r: M.molas(t, -6, [[T.tag, 0, 3, 0.35]]) }));
+    // mascote espia por baixo
+    m4.set({ y: M.molas(t, 40, [[T.espia, 0, 2.4, 0.5]]), r: M.molas(t, 0, [[T.espia + 0.1, -8, 2, 0.4]]),
+             ox: M.molas(t, 0, [[T.tag - 0.15, 1.2, 6]]), oy: -1.3, pisca: piscada(t, T.pisca4), chao: false });
+  }
+  /* CENA 4: logo */
+  if (M.janela($('c4'), t, T.logo, 99)) {
+    const push = 1 + 0.05 * M.u(t, T.logo, T.dur);
+    M.pos($('c4m'), M.junta(cam, { s: push }));
+    const s = M.mola(t, T.logo - 0.07, 2.3, 0.42);   // já aparece no 1º quadro escuro (sem quadro vazio)
+    M.pos($('logow'), { s, r: -14 * (1 - M.mola(t, T.logo, 1.8, 0.4)) });
+    M.pos($('halo'), { s: 0.6 + 0.5 * M.mola(t, T.logo + 0.05, 1.4, 0.8), o: 0.85 * M.u(t, T.logo, T.logo + 0.3) });
+    $('luz').style.left = M.lerp(-40, 130, M.ease.inOut(M.u(t, T.luz, T.luz + 0.55))) + '%';
+    m5.set({ abre: M.mola(t, T.logo + 0.2, 4, 0.4), pisca: piscada(t, T.fim - 0.3), ox: M.molas(t, 0, [[T.nome, 0.8, 5]]), oy: M.molas(t, 0, [[T.nome, 1.2, 5]]), chao: false });
+    M.cascata(letN, t, T.nome, 0.07, M.fx.cair, { h: 18, hz: 2.8, z: 0.28 });
+  }
+}
+
+/* --------- sons (mesmos tempos) --------- */
+const sons = [['whoosh_up', 0.05, 0], ['pop_soft', T.ta, -0.2], ['pop', T.bom, 0.2], ['hop', T.bom - 0.05, 0],
+  ['whip', T.saida1, -0.6], ['land', T.pousa, 0.3], ['hop', T.cai, 0.3], ['blink', T.pisca2, 0.3],
+  ['whoosh', T.saida2, 0], ['whoosh_up', T.abre - 0.1, 0], ['ding', T.tag, 0], ['pop_soft', T.espia, 0],
+  ['blink', T.pisca4, 0], ['whip', T.saida3, 0], ['boom', T.logo, 0], ['sparkle', T.nome, 0],
+  ['whoosh', T.luz, 0.3], ['end_hit', T.fim, 0]];
+let2.forEach((_, i) => i % 2 === 0 && sons.push(['tick', T.cheguei + i * 0.055 + 0.12, -0.4 + i * 0.12]));
+let3.forEach((_, i) => i % 3 === 0 && sons.push(['tick', T.aberto + i * 0.035 + 0.05, -0.4 + i * 0.06]));
+tiles.forEach((_, i) => { sons.push(['pop_soft', B(8 + i), -0.3 + i * 0.2]); if (i < 3) sons.push(['hop', B(9 + i) - 0.32, -0.2 + i * 0.2]); });
+
+window.CENA = {
+  dur: T.dur, fps: 30, w: 1080, h: 1920, bpm: G.bpm, pausa: false, transparente: false, sons, render,
+  momentos: { 'Tá': T.ta + 0.2, 'bom.': T.bom + 0.25, chicote: T.saida1 + 0.12, cheguei: T.cheguei + 0.45,
+    pouso: T.pousa + 0.05, 'ícone 2': B(9) + 0.1, 'ícone 4': B(11) + 0.2, abre: T.abre + 0.5,
+    aberto: T.aberto + 0.4, etiqueta: T.tag + 0.3, logo: T.logo + 0.4, nome: T.nome + 0.6, luz: T.luz + 0.3, fim: T.fim + 0.2 },
+};
+render(0);
+</script>
+</body></html>
