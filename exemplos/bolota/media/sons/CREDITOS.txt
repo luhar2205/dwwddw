@@ -1,0 +1,4 @@
+pop.mp3: Cartoon Pop (Clean) por unfa (CC0) https://freesound.org/s/245645/
+click.mp3: hint.wav por dland (CC0) https://freesound.org/s/320181/
+whoosh.mp3: Whoosh por qubodup (CC0) https://freesound.org/s/60013/
+tick.mp3: Soft UI Button Click por Jummit (CC0) https://freesound.org/s/528561/
