@@ -1,0 +1,25 @@
+[
+ {
+  "data": "2026-12-04",
+  "nome": "Bolota (piloto de estudo)",
+  "pecas": [
+   "filme",
+   "mascara",
+   "acender",
+   "anel",
+   "flip",
+   "empilhar",
+   "tinta",
+   "cursor",
+   "sons"
+  ],
+  "fontes": [
+   "clash-display",
+   "satoshi",
+   "instrument-serif"
+  ],
+  "acento": "#1E8A4C",
+  "movimento": "equilibrada",
+  "esqueleto": "herói esquerda + janela retrato central, nav difference, rodapé com tinta"
+ }
+]
